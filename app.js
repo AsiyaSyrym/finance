@@ -3,7 +3,7 @@
 
 const KEY = 'finance.v1';
 const LANG_KEY = 'finance.lang';
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 
 /* =====================================================================
    ЯЗЫКИ / LANGUAGES
@@ -54,6 +54,13 @@ const I18N = {
     backupLoaded: 'Копия загружена', saveFailed: 'Не удалось сохранить данные: ', error: 'Ошибка: ',
     csvNoRows: 'В файле нет строк', csvNoAmount: 'Не нашла колонку amount / Сумма',
     importDone: 'Импорт завершён.\nДобавлено: {a}\nПропущено (уже есть): {s}\nНе распознано: {b}\n\nПроверь счета и начальные остатки в настройках.',
+    depActive: 'Открытые депозиты', depArchive: 'Архив депозитов', depNone: 'Депозитов пока нет. Добавь депозит в Настройках (+ депозит).',
+    depNoActive: 'Открытых депозитов нет', depOpened: 'открыт', depClosed: 'закрыт', depIn: 'Положила', depOut: 'Сняла',
+    depInterest: 'Проценты', depSpent: 'Траты с депозита', depBalance: 'Остаток', depCameFrom: 'Откуда пришли деньги', depWentTo: 'Куда ушли деньги',
+    depArchiveBtn: 'В архив', depRestoreBtn: 'Вернуть из архива', depPurposeBtn: 'Цель', depShowOps: 'Операции',
+    depPurposePrompt: 'Зачем этот депозит? (например: на пирсинг, на подарок маме)', depNoPurpose: 'цель не указана',
+    depConfirmArchive: 'На депозите ещё {a}. Всё равно отправить в архив?', depArchived: 'Депозит в архиве', depRestored: 'Депозит возвращён',
+    depOps: '{n} операц.', archivedTag: 'архив', depNoOps: 'операций нет',
     csvHead: ['Название', 'Тип', 'Сумма', 'Дата и время', 'Откуда', 'Куда', 'Категория', 'Где/кому', 'Тип еды', 'От кого', 'Скинулись', 'Комментарий'],
   },
   en: {
@@ -99,6 +106,13 @@ const I18N = {
     backupLoaded: 'Backup loaded', saveFailed: 'Could not save data: ', error: 'Error: ',
     csvNoRows: 'The file has no rows', csvNoAmount: 'Could not find the amount column',
     importDone: 'Import finished.\nAdded: {a}\nSkipped (already there): {s}\nNot recognised: {b}\n\nCheck accounts and initial balances in settings.',
+    depActive: 'Open deposits', depArchive: 'Deposit archive', depNone: 'No deposits yet. Add one in Settings (+ deposit).',
+    depNoActive: 'No open deposits', depOpened: 'opened', depClosed: 'closed', depIn: 'Put in', depOut: 'Taken out',
+    depInterest: 'Interest', depSpent: 'Spent from deposit', depBalance: 'Balance', depCameFrom: 'Where the money came from', depWentTo: 'Where the money went',
+    depArchiveBtn: 'Archive', depRestoreBtn: 'Restore from archive', depPurposeBtn: 'Purpose', depShowOps: 'Operations',
+    depPurposePrompt: 'What is this deposit for? (e.g. piercing, a gift for mum)', depNoPurpose: 'no purpose set',
+    depConfirmArchive: 'The deposit still holds {a}. Archive it anyway?', depArchived: 'Deposit archived', depRestored: 'Deposit restored',
+    depOps: '{n} ops', archivedTag: 'archive', depNoOps: 'no operations',
     csvHead: ['name', 'action', 'amount', 'date and time', 'from', 'to', 'type', 'to who/where', 'type of food', 'from who/where', 'chip in', 'note'],
   },
 };
@@ -321,7 +335,7 @@ function filteredOps() {
       if (state.tab === 'income' && o.type !== 'income') return false;
       if (state.tab === 'expense' && o.type !== 'expense') return false;
       if (state.tab === 'transfer' && o.type !== 'transfer') return false;
-      if (state.tab === 'deposit' && !(o.type === 'transfer' && (isDeposit(o.from) || isDeposit(o.to)))) return false;
+      if (state.tab === 'deposit' && !(isDeposit(o.from) || isDeposit(o.to))) return false;
       if (state.wallet && o.from !== state.wallet && o.to !== state.wallet) return false;
       if (state.category && o.category !== state.category && o.source !== state.category) return false;
       if (q) {
@@ -371,7 +385,7 @@ function renderSummary() {
 function renderBalances() {
   const b = balances();
   let accTotal = 0, depTotal = 0;
-  const html = db.wallets.map((w) => {
+  const html = db.wallets.filter((w) => !w.archived).map((w) => {
     if (w.kind === 'deposit') depTotal += b[w.id]; else accTotal += b[w.id];
     return `<button class="wallet ${state.wallet === w.id ? 'active' : ''}" data-wallet="${w.id}">
       <div class="w-name">${esc(lbl(w.name))}${w.kind === 'deposit' ? `<span class="tag">${t('depTag')}</span>` : ''}</div>
@@ -383,7 +397,7 @@ function renderBalances() {
 
 function renderFilters() {
   const ws = $('#filterWallet');
-  ws.innerHTML = `<option value="">${t('allWallets')}</option>` + db.wallets.map((w) => `<option value="${w.id}">${esc(lbl(w.name))}</option>`).join('');
+  ws.innerHTML = `<option value="">${t('allWallets')}</option>` + db.wallets.map((w) => `<option value="${w.id}">${esc(lbl(w.name))}${w.archived ? ` (${t('archivedTag')})` : ''}</option>`).join('');
   ws.value = state.wallet;
   const cs = $('#filterCategory');
   const cats = state.tab === 'income' ? db.sources : db.categories;
@@ -421,8 +435,9 @@ function opRowHTML(o) {
 
 function renderList() {
   const ops = filteredOps();
+  const panel = state.tab === 'deposit' ? depositPanelHTML() : '';
   if (!ops.length) {
-    $('#list').innerHTML = `<div class="empty">${db.ops.length ? t('emptyFiltered') : t('emptyAll')}</div>`;
+    $('#list').innerHTML = panel + (panel && db.wallets.every((w) => w.kind !== 'deposit') ? '' : `<div class="empty">${db.ops.length ? t('emptyFiltered') : t('emptyAll')}</div>`);
     return;
   }
   const groups = new Map();
@@ -444,8 +459,97 @@ function renderList() {
     html += `<div class="day"><div class="day-head"><span>${esc(dayTitle(new Date(d + 'T00:00')))}</span><span>${net}</span></div>`;
     html += list.map(opRowHTML).join('') + '</div>';
   }
+  html = panel + html;
   html += `<div class="list-total"><span>${t('opsCount', { n: ops.length })}</span><span>SUM ${money(total)}</span></div>`;
   $('#list').innerHTML = html;
+}
+
+/* ---------- депозиты и архив / deposits and archive ---------- */
+// Всё по депозиту за всё время / Everything about a deposit over its whole life
+function depositInfo(w) {
+  const ops = db.ops.filter((o) => o.from === w.id || o.to === w.id).sort((a, b) => a.datetime.localeCompare(b.datetime));
+  const r = { ops, put: 0, taken: 0, interest: 0, spent: 0, cameFrom: new Map(), wentTo: new Map() };
+  const addTo = (m, k, v) => m.set(k, (m.get(k) || 0) + v);
+  for (const o of ops) {
+    if (o.type === 'transfer' && o.to === w.id) { r.put += o.amount; addTo(r.cameFrom, walletName(o.from), o.amount); }
+    if (o.type === 'transfer' && o.from === w.id) { r.taken += o.amount; addTo(r.wentTo, walletName(o.to), o.amount); }
+    if (o.type === 'income' && o.to === w.id) { r.interest += o.amount; addTo(r.cameFrom, lbl(o.source) || t('depInterest'), o.amount); }
+    if (o.type === 'expense' && o.from === w.id) { r.spent += o.amount; addTo(r.wentTo, lbl(o.category) || o.name || t('typeExpense'), o.amount); }
+  }
+  r.opened = ops[0]?.datetime.slice(0, 10) || '';
+  r.last = ops[ops.length - 1]?.datetime.slice(0, 10) || '';
+  r.balance = balances()[w.id] || 0;
+  return r;
+}
+const shortDate = (d) => (d ? new Intl.DateTimeFormat(LOCALE(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d + 'T00:00')) : '—');
+const flowText = (m) => [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${money(v)}`).join(' · ') || '—';
+
+function depositCardHTML(w) {
+  const r = depositInfo(w);
+  const dates = `${t('depOpened')} ${shortDate(r.opened)}` + (w.archived ? ` · ${t('depClosed')} ${shortDate(w.closedAt || r.last)}` : '');
+  return `<div class="dep-card ${w.archived ? 'archived' : ''} ${state.wallet === w.id ? 'active' : ''}" data-dep="${w.id}">
+    <div class="dep-head">
+      <div><div class="dep-name">${esc(lbl(w.name))}</div>
+        <div class="muted">${esc(w.purpose || t('depNoPurpose'))}</div></div>
+      <div class="dep-bal"><div class="muted">${t('depBalance')}</div><b>${money(r.balance)}</b></div>
+    </div>
+    <div class="muted dep-dates">${dates} · ${r.ops.length ? t('depOps', { n: r.ops.length }) : t('depNoOps')}</div>
+    <div class="dep-grid">
+      <div><span class="muted">${t('depIn')}</span><b>${money(r.put)}</b></div>
+      <div><span class="muted">${t('depOut')}</span><b>${money(r.taken)}</b></div>
+      ${r.interest ? `<div><span class="muted">${t('depInterest')}</span><b>+${money(r.interest)}</b></div>` : ''}
+      ${r.spent ? `<div><span class="muted">${t('depSpent')}</span><b>${money(r.spent)}</b></div>` : ''}
+    </div>
+    <div class="dep-flow"><span class="muted">${t('depCameFrom')}:</span> ${flowText(r.cameFrom)}</div>
+    <div class="dep-flow"><span class="muted">${t('depWentTo')}:</span> ${flowText(r.wentTo)}</div>
+    <div class="dep-actions">
+      <button class="btn small" data-dep-ops="${w.id}">${t('depShowOps')}</button>
+      <button class="btn small" data-dep-purpose="${w.id}">${t('depPurposeBtn')}</button>
+      ${w.archived ? `<button class="btn small" data-dep-restore="${w.id}">${t('depRestoreBtn')}</button>`
+        : `<button class="btn small" data-dep-archive="${w.id}">${t('depArchiveBtn')}</button>`}
+    </div>
+  </div>`;
+}
+function depositPanelHTML() {
+  const deps = db.wallets.filter((w) => w.kind === 'deposit');
+  if (!deps.length) return `<div class="empty">${t('depNone')}</div>`;
+  const active = deps.filter((w) => !w.archived);
+  const archived = deps.filter((w) => w.archived)
+    .sort((a, b) => (b.closedAt || '').localeCompare(a.closedAt || ''));
+  return `<div class="dep-panel">
+    <h3>${t('depActive')}</h3>
+    ${active.length ? active.map(depositCardHTML).join('') : `<p class="muted">${t('depNoActive')}</p>`}
+    ${archived.length ? `<details class="dep-archive" ${state.archiveOpen ? 'open' : ''}><summary>${t('depArchive')} (${archived.length})</summary>${archived.map(depositCardHTML).join('')}</details>` : ''}
+  </div>`;
+}
+function onDepositClick(e) {
+  const b = e.target.closest('button');
+  if (!b) return false;
+  const id = b.dataset.depOps || b.dataset.depPurpose || b.dataset.depArchive || b.dataset.depRestore;
+  if (!id) return false;
+  const w = wallet(id);
+  if (b.dataset.depOps) {
+    state.wallet = state.wallet === id ? '' : id;
+    state.period.mode = 'all';
+  } else if (b.dataset.depPurpose) {
+    const v = prompt(t('depPurposePrompt'), w.purpose || '');
+    if (v === null) return true;
+    w.purpose = v.trim();
+    save();
+  } else if (b.dataset.depArchive) {
+    const r = depositInfo(w);
+    if (Math.abs(r.balance) > 0.009 && !confirm(t('depConfirmArchive', { a: money(r.balance) }))) return true;
+    w.archived = true;
+    w.closedAt = r.last || nowLocal().slice(0, 10);
+    if (state.wallet === id) state.wallet = '';
+    save(); toast(t('depArchived'));
+  } else if (b.dataset.depRestore) {
+    w.archived = false;
+    delete w.closedAt;
+    save(); toast(t('depRestored'));
+  }
+  render();
+  return true;
 }
 
 function barsHTML(entries, counts) {
@@ -515,7 +619,7 @@ function renderDatalists() {
 
 /* ---------- форма операции / operation form ---------- */
 function walletOptions(sel, filter = () => true) {
-  return db.wallets.filter(filter).map((w) => `<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${esc(lbl(w.name))}${w.kind === 'deposit' ? ` (${t('deposit')})` : ''}</option>`).join('');
+  return db.wallets.filter((w) => filter(w) && (!w.archived || w.id === sel)).map((w) => `<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${esc(lbl(w.name))}${w.kind === 'deposit' ? ` (${t('deposit')})` : ''}</option>`).join('');
 }
 // выпадающий список из db[listKey] с пунктом «+ добавить» / select from db[listKey] with an "+ add" item
 function fillListSelect(el, selected) {
@@ -537,7 +641,7 @@ function setFormType(type) {
 }
 function openOp(o = null, copy = false) {
   state.editingId = o && !copy ? o.id : null;
-  const accounts = (w) => w.kind !== 'deposit';
+  const accounts = (w) => w.kind !== 'deposit' && !w.archived;
   const firstAcc = db.wallets.find(accounts)?.id;
   const type = o?.type || (['income', 'expense', 'transfer'].includes(state.tab) ? state.tab : state.tab === 'deposit' ? 'transfer' : 'expense');
   $('#opTitle').textContent = state.editingId ? t('editOp') : t('newOp');
@@ -547,8 +651,8 @@ function openOp(o = null, copy = false) {
   $('#fAccountOut').innerHTML = walletOptions(o?.type === 'expense' ? o.from : firstAcc);
   $('#fAccountIn').innerHTML = walletOptions(o?.type === 'income' ? o.to : firstAcc);
   $('#fFrom').innerHTML = walletOptions(o?.type === 'transfer' ? o.from : firstAcc);
-  const secondId = db.wallets.find((w) => w.id !== firstAcc)?.id;
-  $('#fTo').innerHTML = walletOptions(o?.type === 'transfer' ? o.to : (state.tab === 'deposit' ? db.wallets.find((w) => w.kind === 'deposit')?.id : secondId));
+  const secondId = db.wallets.find((w) => w.id !== firstAcc && !w.archived)?.id;
+  $('#fTo').innerHTML = walletOptions(o?.type === 'transfer' ? o.to : (state.tab === 'deposit' ? db.wallets.find((w) => w.kind === 'deposit' && !w.archived)?.id : secondId));
   fillListSelect($('#fCategory'), o?.category || '');
   fillListSelect($('#fPlace'), o?.place || '');
   fillListSelect($('#fFood'), o?.food || '');
@@ -641,7 +745,7 @@ function renderSettings() {
       <div class="w-row muted" style="font-size:12px"><span>${t('colName')}</span><span>${t('colKind')}</span><span>${t('colInitial')}</span><span></span></div>
       ${db.wallets.map((w) => `
         <div class="w-row" data-wid="${w.id}">
-          <input data-f="name" value="${esc(w.name)}" aria-label="${t('colName')}">
+          <input data-f="name" value="${esc(w.name)}" aria-label="${t('colName')}"${w.archived ? ` title="${t('archivedTag')}" class="is-archived"` : ''}>
           <select data-f="kind"><option value="account" ${w.kind === 'account' ? 'selected' : ''}>${t('kindAccount')}</option><option value="deposit" ${w.kind === 'deposit' ? 'selected' : ''}>${t('kindDeposit')}</option></select>
           <input data-f="initial" inputmode="decimal" value="${w.initial || ''}" placeholder="0" title="${t('nowBalance', { a: money(b[w.id]) })}">
           <button class="icon-btn" data-del-wallet="${w.id}" aria-label="${t('delete')}">✕</button>
@@ -897,7 +1001,9 @@ function bind() {
   $$('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
   $$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
+  $('#list').addEventListener('toggle', (e) => { if (e.target.matches('.dep-archive')) state.archiveOpen = e.target.open; }, true);
   $('#list').onclick = (e) => {
+    if (onDepositClick(e)) return;
     const row = e.target.closest('.op');
     if (row) openOp(db.ops.find((o) => o.id === row.dataset.id));
   };

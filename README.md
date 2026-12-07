@@ -86,6 +86,12 @@
 
 *Every list can be extended in Settings or right in the form ("＋ add…"). "Chipped in with" has its own counter in Statistics.*
 
+## Архив депозитов / Deposit archive
+
+Вкладка «Депозиты» показывает карточку каждого депозита: цель, когда открыт и закрыт, сколько положила и сняла, проценты, откуда пришли деньги и куда ушли. Закрытый депозит отправляется кнопкой «В архив»: он пропадает из счетов и из выбора в форме, но вся история остаётся в «Архиве депозитов». Кнопка «Операции» показывает все операции этого депозита, «Вернуть из архива» — возвращает его.
+
+*The Deposits tab shows a card for each deposit: purpose, opened/closed dates, put in, taken out, interest, where the money came from and where it went. "Archive" hides a closed deposit from accounts and the form, but keeps its full history in the "Deposit archive". "Operations" lists all its operations; "Restore from archive" brings it back.*
+
 ## Как добавить цвета
 
 В начале `style.css` есть блок `:root`. Например:
@@ -97,6 +103,6 @@
 
 ## После изменений в коде
 
-Увеличь версию кэша в `sw.js` (`finance-v2` → `finance-v3`), чтобы на телефоне подтянулась новая версия.
+Увеличь версию кэша в `sw.js` (`finance-v3` → `finance-v4`), чтобы на телефоне подтянулась новая версия.
 
 *EN: after code changes, bump the cache version in `sw.js` so phones pick up the new version.*

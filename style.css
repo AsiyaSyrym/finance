@@ -167,3 +167,20 @@ button:focus:not(:focus-visible) { outline: none; }
 /* ===== «Скинулись с» — счётчик / "Chipped in with" counter ===== */
 .summary.mini { margin: 6px 0 8px; }
 .summary.mini .value { font-size: 17px; }
+
+/* ===== Депозиты и архив / Deposits and archive ===== */
+.dep-panel h3 { font-size: 15px; margin: 6px 0 8px; }
+.dep-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+.dep-card.active { border-color: var(--text); }
+.dep-card.archived { background: var(--hover); }
+.dep-head { display: flex; justify-content: space-between; gap: 12px; }
+.dep-name { font-weight: 600; font-size: 16px; }
+.dep-bal { text-align: right; white-space: nowrap; }
+.dep-dates { margin: 6px 0 8px; }
+.dep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px 12px; margin-bottom: 8px; }
+.dep-grid > div { display: flex; flex-direction: column; }
+.dep-flow { font-size: 13px; margin-top: 2px; line-height: 1.5; }
+.dep-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.dep-archive { margin: 4px 0 8px; }
+.dep-archive summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 8px 0; }
+.w-row input.is-archived { color: var(--muted); text-decoration: line-through; }
