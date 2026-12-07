@@ -3,7 +3,7 @@
 
 const KEY = 'finance.v1';
 const LANG_KEY = 'finance.lang';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 
 /* =====================================================================
    ЯЗЫКИ / LANGUAGES
@@ -46,6 +46,7 @@ const I18N = {
     newItemPh: 'Новое значение', add: 'Добавить',
     setData: 'Данные', setDataHint: 'Всё хранится только в этом браузере на этом устройстве. Делай резервную копию (JSON) и переноси её между телефоном и ноутбуком через «Загрузить копию».',
     exportJson: 'Скачать копию (JSON)', importJson: 'Загрузить копию (JSON)', importCsv: 'Импорт из Notion (CSV)', exportCsv: 'Экспорт в CSV', wipe: 'Удалить всё',
+    theme: 'Тема', themeAuto: 'Как в системе', themeLight: 'Светлая', themeDark: 'Тёмная', switchTheme: 'Сменить тему',
     language: 'Язык', opsTotal: 'операций: {n}',
     confirmDelWallet: 'Этот счёт используется в {n} операциях. Удалить счёт? (Операции останутся, но без счёта)',
     confirmWipe: 'Удалить ВСЕ операции и настройки? Сначала лучше скачай копию.',
@@ -98,6 +99,7 @@ const I18N = {
     newItemPh: 'New value', add: 'Add',
     setData: 'Data', setDataHint: 'Everything is stored only in this browser on this device. Make a backup (JSON) and move it between phone and laptop with "Load backup".',
     exportJson: 'Download backup (JSON)', importJson: 'Load backup (JSON)', importCsv: 'Import from Notion (CSV)', exportCsv: 'Export to CSV', wipe: 'Delete everything',
+    theme: 'Theme', themeAuto: 'System', themeLight: 'Light', themeDark: 'Dark', switchTheme: 'Switch theme',
     language: 'Language', opsTotal: 'operations: {n}',
     confirmDelWallet: 'This account is used in {n} operations. Delete it? (Operations stay, but without the account)',
     confirmWipe: 'Delete ALL operations and settings? Better download a backup first.',
@@ -157,6 +159,29 @@ function setLang(l) {
   render();
   if ($('#settingsDialog').open) renderSettings();
 }
+
+/* =====================================================================
+   ТЕМА / THEME: auto (как в системе / follow system), light, dark
+   ===================================================================== */
+const THEME_KEY = 'finance.theme';
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+let theme = localStorage.getItem(THEME_KEY) || 'auto';
+const resolvedTheme = () => (theme === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : theme);
+function applyTheme() {
+  const r = resolvedTheme();
+  document.documentElement.dataset.theme = r;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (r === 'dark' ? '#0a0a0a' : '#f5f5f5'));
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.textContent = r === 'dark' ? '☀' : '☾';
+}
+function setTheme(v) {
+  theme = v;
+  localStorage.setItem(THEME_KEY, v);
+  applyTheme();
+  if ($('#settingsDialog').open) renderSettings();
+}
+darkMQ.addEventListener?.('change', () => theme === 'auto' && applyTheme());
 
 /* ---------- утилиты / utils ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -740,6 +765,12 @@ function renderSettings() {
       </div>
     </div>
     <div class="set-section">
+      <h4>${t('theme')}</h4>
+      <div class="seg theme-seg">
+        ${['auto', 'light', 'dark'].map((v) => `<button type="button" data-theme-set="${v}" class="${theme === v ? 'active' : ''}">${t('theme' + cap(v))}</button>`).join('')}
+      </div>
+    </div>
+    <div class="set-section">
       <h4>${t('setWallets')}</h4>
       <p>${t('setWalletsHint')}</p>
       <div class="w-row muted" style="font-size:12px"><span>${t('colName')}</span><span>${t('colKind')}</span><span>${t('colInitial')}</span><span></span></div>
@@ -779,6 +810,7 @@ function onSettingsClick(e) {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.lang) return setLang(b.dataset.lang);
+  if (b.dataset.themeSet) return setTheme(b.dataset.themeSet);
   if (b.dataset.addWallet) {
     const name = $('#newWallet').value.trim();
     if (!name) return $('#newWallet').focus();
@@ -974,6 +1006,7 @@ function readFile(input, cb) {
 /* ---------- события / events ---------- */
 function bind() {
   $('#addBtn').onclick = () => openOp();
+  $('#themeBtn').onclick = () => setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark');
   $('#langBtn').onclick = () => setLang(lang === 'ru' ? 'en' : 'ru');
   $('#opForm').addEventListener('submit', submitOp);
   $$('#typeSeg button').forEach((b) => (b.onclick = () => setFormType(b.dataset.type)));
@@ -1087,5 +1120,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
 bind();
+applyTheme();
 applyI18n();
 render();

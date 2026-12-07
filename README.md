@@ -92,17 +92,22 @@
 
 *The Deposits tab shows a card for each deposit: purpose, opened/closed dates, put in, taken out, interest, where the money came from and where it went. "Archive" hides a closed deposit from accounts and the form, but keeps its full history in the "Deposit archive". "Operations" lists all its operations; "Restore from archive" brings it back.*
 
-## Как добавить цвета
+## Темы и цвета / Themes and colors
 
-В начале `style.css` есть блок `:root`. Например:
-```css
---income: #1a7f37;   /* доходы — зелёные */
---expense: #c62828;  /* расходы — красные */
---accent: #2f6fed;   /* кнопки */
-```
+Есть светлая и тёмная тема: кнопка ☾/☀ в шапке или Настройки → Тема (как в системе / светлая / тёмная). Все цвета — переменные в начале `style.css`: блок `[data-theme="light"]` и блок `[data-theme="dark"]`.
+
+*Light and dark themes: the ☾/☀ button in the header or Settings → Theme (system / light / dark). All colors are variables at the top of `style.css`.*
+
+| Роль / Role | Светлая / Light | Тёмная / Dark |
+|---|---|---|
+| фон / background | `#f5f5f5` | `#0a0a0a` |
+| линии / lines | `#d2cfca` | `#33312f` |
+| второстепенный текст / secondary text | `#97938d` | `#726e68` |
+| текст и кнопки / text and buttons | `#514d47` | `#b7b4ae` |
+| акцент / accent (hover, selected) | `#e3cfcf` | `#371e1e` |
 
 ## После изменений в коде
 
-Увеличь версию кэша в `sw.js` (`finance-v3` → `finance-v4`), чтобы на телефоне подтянулась новая версия.
+Увеличь версию кэша в `sw.js` (`finance-v4` → `finance-v5`), чтобы на телефоне подтянулась новая версия.
 
 *EN: after code changes, bump the cache version in `sw.js` so phones pick up the new version.*

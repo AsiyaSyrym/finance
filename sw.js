@@ -1,6 +1,6 @@
 // Service worker: приложение открывается без интернета / the app works offline.
 // После изменений увеличь версию / bump the version after changes.
-const CACHE = 'finance-v3';
+const CACHE = 'finance-v4';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

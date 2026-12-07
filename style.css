@@ -1,19 +1,41 @@
-/* ===== Цвета вынесены в переменные — потом можно легко раскрасить ===== */
-:root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --text: #111111;
-  --muted: #8a8a8a;
-  --line: #ececec;
-  --hover: #f6f6f6;
-  --accent: #111111;      /* основная кнопка */
-  --accent-text: #ffffff;
-  --income: #111111;      /* позже: зелёный */
-  --expense: #111111;     /* позже: красный */
-  --transfer: #8a8a8a;
-  --danger: #c62828;
+/* ===== Цвета / Colors =====
+   Светлая и тёмная тема. Меняй цвета только здесь.
+   Light and dark theme. Change colors only here. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f5f5;          /* фон / background */
+  --surface: #f5f5f5;     /* карточки, окна / cards, dialogs */
+  --text: #514d47;        /* основной текст / main text */
+  --muted: #97938d;       /* второстепенный текст / secondary text */
+  --line: #d2cfca;        /* линии и рамки / lines and borders */
+  --hover: #e3cfcf;       /* наведение, выбранное / hover, selected */
+  --accent: #514d47;      /* основная кнопка / main button */
+  --accent-text: #f5f5f5;
+  --income: #514d47;
+  --expense: #514d47;
+  --transfer: #97938d;
+  --danger: #b3261e;
+  --shadow: rgba(81, 77, 71, .14);
+  --backdrop: rgba(81, 77, 71, .25);
   --radius: 12px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0a;
+  --surface: #0a0a0a;
+  --text: #b7b4ae;
+  --muted: #726e68;
+  --line: #33312f;
+  --hover: #371e1e;
+  --accent: #b7b4ae;
+  --accent-text: #0a0a0a;
+  --income: #b7b4ae;
+  --expense: #b7b4ae;
+  --transfer: #726e68;
+  --danger: #e57373;
+  --shadow: rgba(0, 0, 0, .6);
+  --backdrop: rgba(0, 0, 0, .6);
 }
 
 * { box-sizing: border-box; }
@@ -98,13 +120,13 @@ button { cursor: pointer; }
 .bar-row .bar-val { font-weight: 600; white-space: nowrap; text-align: right; }
 
 /* ===== Кнопка + ===== */
-.fab { position: fixed; right: max(20px, calc(50% - 410px + 20px)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-text); font-size: 30px; line-height: 1; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
+.fab { position: fixed; right: max(20px, calc(50% - 410px + 20px)); bottom: calc(24px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-text); font-size: 30px; line-height: 1; box-shadow: 0 6px 20px var(--shadow); }
 .fab:hover { opacity: .9; }
 
 /* ===== Диалоги ===== */
-dialog.sheet { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.12); }
+dialog.sheet { border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px var(--shadow); }
 dialog.sheet.wide { width: min(640px, calc(100% - 24px)); }
-dialog::backdrop { background: rgba(0,0,0,.2); }
+dialog::backdrop { background: var(--backdrop); }
 dialog form, #settingsBody { padding: 0 18px 18px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 8px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
 dialog form .sheet-head { margin: 0 -18px; }
@@ -122,7 +144,7 @@ dialog form .sheet-head { margin: 0 -18px; }
 
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--hover); border-radius: 10px; padding: 3px; margin: 6px 0 12px; }
 .seg button { border: 0; background: transparent; padding: 8px; border-radius: 8px; font-weight: 500; color: var(--muted); }
-.seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
 
 form label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
 form input, form select, form textarea { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); color: var(--text); font-size: 15px; }
@@ -184,3 +206,7 @@ button:focus:not(:focus-visible) { outline: none; }
 .dep-archive { margin: 4px 0 8px; }
 .dep-archive summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 8px 0; }
 .w-row input.is-archived { color: var(--muted); text-decoration: line-through; }
+
+/* ===== Тема / Theme ===== */
+.theme-seg { grid-template-columns: repeat(3, 1fr); max-width: 360px; }
+html { transition: background-color .2s; }
