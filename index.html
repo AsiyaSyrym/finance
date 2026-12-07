@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Personal finance: income, expenses, transfers, deposits · Личный учёт финансов">
+  <title>finance</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="finance">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+    Все тексты интерфейса — в словаре I18N в app.js (ru + en).
+    All UI texts live in the I18N dictionary in app.js (ru + en).
+    data-i18n = текст / text, data-i18n-ph = placeholder, data-i18n-aria = aria-label + title
+  -->
+  <div class="app">
+    <header class="top">
+      <h1>finance</h1>
+      <div class="top-actions">
+        <button id="installBtn" class="btn small" hidden data-i18n="install"></button>
+        <button id="langBtn" class="btn small lang-btn" data-i18n-aria="switchLang"></button>
+        <button id="settingsBtn" class="icon-btn" data-i18n-aria="settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="period">
+      <button id="prevPeriod" class="icon-btn" data-i18n-aria="prevMonth">‹</button>
+      <button id="periodLabel" class="period-label"></button>
+      <button id="nextPeriod" class="icon-btn" data-i18n-aria="nextMonth">›</button>
+    </section>
+
+    <section class="summary" id="summary"></section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2 data-i18n="wallets"></h2>
+        <span class="muted" id="totalBalance"></span>
+      </div>
+      <div class="balances" id="balances"></div>
+    </section>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="all" class="active" data-i18n="tabAll"></button>
+      <button data-tab="income" data-i18n="tabIncome"></button>
+      <button data-tab="expense" data-i18n="tabExpense"></button>
+      <button data-tab="transfer" data-i18n="tabTransfer"></button>
+      <button data-tab="deposit" data-i18n="tabDeposit"></button>
+      <button data-tab="stats" data-i18n="tabStats"></button>
+    </nav>
+
+    <div class="toolbar" id="toolbar">
+      <input id="search" type="search" data-i18n-ph="searchPh">
+      <select id="filterWallet" data-i18n-aria="filterWallet"></select>
+      <select id="filterCategory" data-i18n-aria="filterCategory"></select>
+    </div>
+
+    <section id="list" class="list"></section>
+    <section id="stats" class="stats" hidden></section>
+  </div>
+
+  <button id="addBtn" class="fab" data-i18n-aria="addOp">+</button>
+
+  <!-- Операция / Operation -->
+  <dialog id="opDialog" class="sheet">
+    <form id="opForm" novalidate>
+      <div class="sheet-head">
+        <h3 id="opTitle"></h3>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
+      </div>
+
+      <div class="seg" id="typeSeg">
+        <button type="button" data-type="expense" data-i18n="typeExpense"></button>
+        <button type="button" data-type="income" data-i18n="typeIncome"></button>
+        <button type="button" data-type="transfer" data-i18n="typeTransfer"></button>
+      </div>
+
+      <label class="amount-field">
+        <input id="fAmount" inputmode="decimal" placeholder="0" autocomplete="off">
+        <span>₸</span>
+      </label>
+
+      <label><span data-i18n="fName"></span>
+        <input id="fName" list="dlNames" data-i18n-ph="fNamePh" autocomplete="off">
+      </label>
+
+      <label><span data-i18n="fDatetime"></span>
+        <input id="fDatetime" type="datetime-local">
+      </label>
+
+      <!-- расход / expense: со счёта → куда -->
+      <div class="row" data-show="expense">
+        <label><span data-i18n="fFromAccount"></span> <select id="fAccountOut"></select></label>
+        <label><span data-i18n="fVia"></span> <select id="fVia" data-list="destinations"></select></label>
+      </div>
+      <div class="row" data-show="expense">
+        <label><span data-i18n="fCategory"></span> <select id="fCategory" data-list="categories"></select></label>
+        <label><span data-i18n="fPlace"></span> <select id="fPlace" data-list="places"></select></label>
+      </div>
+      <label data-show="expense" id="foodField"><span data-i18n="fFood"></span>
+        <select id="fFood" data-list="foods"></select>
+      </label>
+      <label data-show="expense"><span data-i18n="fSplit"></span>
+        <input id="fSplit" list="dlPeople" data-i18n-ph="fSplitPh" autocomplete="off">
+      </label>
+
+      <!-- доход / income: от кого → на счёт -->
+      <div class="row" data-show="income">
+        <label><span data-i18n="fSource"></span> <select id="fSource" data-list="sources"></select></label>
+        <label><span data-i18n="fToAccount"></span> <select id="fAccountIn"></select></label>
+      </div>
+
+      <!-- перевод / transfer: со счёта → на счёт -->
+      <div class="row" data-show="transfer">
+        <label><span data-i18n="fFromAccount"></span> <select id="fFrom"></select></label>
+        <label><span data-i18n="fToAccount"></span> <select id="fTo"></select></label>
+      </div>
+
+      <label><span data-i18n="fNote"></span>
+        <textarea id="fNote" rows="2"></textarea>
+      </label>
+
+      <p class="form-error" id="formError" hidden></p>
+
+      <div class="form-actions">
+        <button type="button" id="deleteOp" class="btn danger" hidden data-i18n="delete"></button>
+        <button type="button" id="duplicateOp" class="btn" hidden data-i18n="repeat"></button>
+        <button type="submit" class="btn primary" data-i18n="save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Настройки / Settings -->
+  <dialog id="settingsDialog" class="sheet wide">
+    <div class="sheet-head">
+      <h3 data-i18n="settings"></h3>
+      <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
+    </div>
+    <div id="settingsBody"></div>
+  </dialog>
+
+  <datalist id="dlNames"></datalist>
+  <datalist id="dlPeople"></datalist>
+
+  <input type="file" id="fileJson" accept=".json,application/json" hidden>
+  <input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
