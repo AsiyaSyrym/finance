@@ -3,7 +3,7 @@
 
 const KEY = 'finance.v1';
 const LANG_KEY = 'finance.lang';
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 
 /* =====================================================================
    ЯЗЫКИ / LANGUAGES
@@ -16,7 +16,8 @@ const I18N = {
     prevMonth: 'Предыдущий месяц', nextMonth: 'Следующий месяц', allTime: 'Всё время', periodHint: 'Нажми, чтобы переключить месяц / всё время',
     income: 'Доходы', expenses: 'Расходы', net: 'Итого',
     wallets: 'Счета', depTag: 'деп.', addWalletsHint: 'Добавь счета в настройках',
-    onAccounts: 'на счетах {a}', onDeposits: 'на депозитах {a}',
+    onAccounts: 'на счетах {a}', onDeposits: 'на депозитах {a}', totalWithout: 'без {names}: {a}', totalWith: 'всего: {a}',
+    kindPassive: 'пассивный', passiveTag: 'пасс.',
     tabAll: 'Все', tabIncome: 'Доходы', tabExpense: 'Расходы', tabTransfer: 'Переводы', tabDeposit: 'Депозиты', tabStats: 'Статистика',
     searchPh: 'Поиск по названию, месту, комментарию', filterWallet: 'Фильтр по счёту', filterCategory: 'Фильтр по категории',
     allWallets: 'Все счета', allCategories: 'Все категории', allSources: 'Все источники',
@@ -38,7 +39,7 @@ const I18N = {
     stByCategory: 'Расходы по категориям (type)', stFood: 'Еда: где', stPlaces: 'Где / кому тратишь больше всего',
     stSplit: 'Скинулись с', stSplitOps: 'раз скидывались', stSplitSum: 'сумма этих трат', stSplitPeople: 'людей',
     stTimes: '{n} раз', stBySource: 'Доходы по источникам', stByWallet: 'Расходы по счетам', stByVia: 'Расходы: куда (через что)',
-    setWallets: 'Счета и депозиты', setWalletsHint: '«Начальный остаток» — сколько денег было на счёте до первой записи. Текущий баланс считается автоматически.',
+    setWallets: 'Счета и депозиты', setWalletsHint: '«Начальный остаток» — сколько денег было на счёте до первой записи. Текущий баланс считается автоматически. «Пассивный» — счёт, которым ты не пользуешься каждый день (например, otbasy): общая сумма вверху показывается и без него, и с ним.',
     colName: 'Название', colKind: 'Тип', colInitial: 'Нач. остаток', kindAccount: 'счёт', kindDeposit: 'депозит',
     newWalletPh: 'Новый счёт или депозит', addAccount: '+ счёт', addDeposit: '+ депозит', nowBalance: 'Сейчас: {a}',
     setCategories: 'Категории расходов (type)', setPlaces: 'Где / кому', setFoods: 'Где еда (type of food)',
@@ -69,7 +70,8 @@ const I18N = {
     prevMonth: 'Previous month', nextMonth: 'Next month', allTime: 'All time', periodHint: 'Click to switch between month / all time',
     income: 'Income', expenses: 'Expenses', net: 'Net',
     wallets: 'Accounts', depTag: 'dep.', addWalletsHint: 'Add accounts in settings',
-    onAccounts: 'on accounts {a}', onDeposits: 'on deposits {a}',
+    onAccounts: 'on accounts {a}', onDeposits: 'on deposits {a}', totalWithout: 'without {names}: {a}', totalWith: 'total: {a}',
+    kindPassive: 'passive', passiveTag: 'passive',
     tabAll: 'All', tabIncome: 'Income', tabExpense: 'Expenses', tabTransfer: 'Transfers', tabDeposit: 'Deposits', tabStats: 'Statistics',
     searchPh: 'Search by name, place, comment', filterWallet: 'Filter by account', filterCategory: 'Filter by category',
     allWallets: 'All accounts', allCategories: 'All categories', allSources: 'All sources',
@@ -91,7 +93,7 @@ const I18N = {
     stByCategory: 'Expenses by category (type)', stFood: 'Food: where', stPlaces: 'Where / to whom you spend most',
     stSplit: 'Chipped in with', stSplitOps: 'times chipped in', stSplitSum: 'total of these expenses', stSplitPeople: 'people',
     stTimes: '{n}×', stBySource: 'Income by source', stByWallet: 'Expenses by account', stByVia: 'Expenses: paid via',
-    setWallets: 'Accounts and deposits', setWalletsHint: '"Initial balance" is how much money the account had before the first record. The current balance is calculated automatically.',
+    setWallets: 'Accounts and deposits', setWalletsHint: '"Initial balance" is how much money the account had before the first record. The current balance is calculated automatically. "Passive" is an account you do not use day to day (e.g. otbasy): the total at the top is shown both without and with it.',
     colName: 'Name', colKind: 'Kind', colInitial: 'Initial', kindAccount: 'account', kindDeposit: 'deposit',
     newWalletPh: 'New account or deposit', addAccount: '+ account', addDeposit: '+ deposit', nowBalance: 'Now: {a}',
     setCategories: 'Expense categories (type)', setPlaces: 'Where / to whom', setFoods: 'Type of food (where)',
@@ -230,6 +232,7 @@ const splitPeople = (s) => String(s || '').split(/[,;+&]| и | and /i).map((x) =
 
 /* ---------- данные / data ---------- */
 const DEFAULT_WALLETS = ['kaspi', 'forte', 'halyk', 'otbasy', 'cash'];
+const PASSIVE_BY_DEFAULT = ['otbasy']; // пассивные счета / passive accounts
 const DEFAULT_LISTS = {
   categories: ['payment', 'gifts', 'health', 'entertainment', 'food', 'transport', 'household', 'shopping', 'beauty/self-care', 'subscriptions', 'cashing', 'return'],
   places: ['almau', 'Ayzere', 'Aysha', 'academy', 'Nurali', 'mama', 'papa', 'payment', 'person'],
@@ -249,8 +252,8 @@ const OLD_UNUSED_DEFAULTS = ['учёба', 'другое'];
 
 function defaultData() {
   return {
-    version: 2,
-    wallets: DEFAULT_WALLETS.map((name) => ({ id: uid(), name, kind: 'account', initial: 0 })),
+    version: 3,
+    wallets: DEFAULT_WALLETS.map((name) => ({ id: uid(), name, kind: PASSIVE_BY_DEFAULT.includes(name) ? 'passive' : 'account', initial: 0 })),
     ...Object.fromEntries(LIST_KEYS.map((k) => [k, [...DEFAULT_LISTS[k]]])),
     ops: [],
   };
@@ -288,6 +291,11 @@ function migrate(d) {
     d.categories = d.categories.map(remap).filter((c) => !OLD_UNUSED_DEFAULTS.includes(c) || d.ops.some((o) => o.category === c));
     d.sources = d.sources.map(remap);
     d.version = 2;
+  }
+  if (d.version < 3) {
+    // otbasy — пассивный счёт / otbasy is a passive account
+    for (const w of d.wallets) if (w.kind === 'account' && PASSIVE_BY_DEFAULT.includes(w.name.toLowerCase())) w.kind = 'passive';
+    d.version = 3;
   }
   // стандартные значения всегда в списках, плюс всё, что встречается в операциях
   // built-in values are always in the lists, plus everything used in operations
@@ -409,15 +417,23 @@ function renderSummary() {
 
 function renderBalances() {
   const b = balances();
-  let accTotal = 0, depTotal = 0;
+  let accTotal = 0, passTotal = 0, depTotal = 0;
+  const passiveNames = [];
   const html = db.wallets.filter((w) => !w.archived).map((w) => {
-    if (w.kind === 'deposit') depTotal += b[w.id]; else accTotal += b[w.id];
-    return `<button class="wallet ${state.wallet === w.id ? 'active' : ''}" data-wallet="${w.id}">
-      <div class="w-name">${esc(lbl(w.name))}${w.kind === 'deposit' ? `<span class="tag">${t('depTag')}</span>` : ''}</div>
+    if (w.kind === 'deposit') depTotal += b[w.id];
+    else if (w.kind === 'passive') { passTotal += b[w.id]; passiveNames.push(lbl(w.name)); }
+    else accTotal += b[w.id];
+    const tag = w.kind === 'deposit' ? t('depTag') : w.kind === 'passive' ? t('passiveTag') : '';
+    return `<button class="wallet ${w.kind} ${state.wallet === w.id ? 'active' : ''}" data-wallet="${w.id}">
+      <div class="w-name">${esc(lbl(w.name))}${tag ? `<span class="tag">${tag}</span>` : ''}</div>
       <div class="w-sum">${money(b[w.id])}</div></button>`;
   }).join('');
   $('#balances').innerHTML = html || `<span class="muted">${t('addWalletsHint')}</span>`;
-  $('#totalBalance').textContent = t('onAccounts', { a: money(accTotal) }) + (depTotal ? ' · ' + t('onDeposits', { a: money(depTotal) }) : '');
+  // без пассивных и с ними / without passive accounts and with them
+  const accText = passiveNames.length
+    ? t('totalWithout', { names: passiveNames.join(', '), a: money(accTotal) }) + ' · ' + t('totalWith', { a: money(accTotal + passTotal) })
+    : t('onAccounts', { a: money(accTotal) });
+  $('#totalBalance').innerHTML = esc(accText).replace(/: ([^·]+₸)/, ': <b>$1</b>') + (depTotal ? ' · ' + esc(t('onDeposits', { a: money(depTotal) })) : '');
 }
 
 function renderFilters() {
@@ -644,7 +660,7 @@ function renderDatalists() {
 
 /* ---------- форма операции / operation form ---------- */
 function walletOptions(sel, filter = () => true) {
-  return db.wallets.filter((w) => filter(w) && (!w.archived || w.id === sel)).map((w) => `<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${esc(lbl(w.name))}${w.kind === 'deposit' ? ` (${t('deposit')})` : ''}</option>`).join('');
+  return db.wallets.filter((w) => filter(w) && (!w.archived || w.id === sel)).map((w) => `<option value="${w.id}" ${w.id === sel ? 'selected' : ''}>${esc(lbl(w.name))}${w.kind === 'deposit' ? ` (${t('deposit')})` : w.kind === 'passive' ? ` (${t('kindPassive')})` : ''}</option>`).join('');
 }
 // выпадающий список из db[listKey] с пунктом «+ добавить» / select from db[listKey] with an "+ add" item
 function fillListSelect(el, selected) {
@@ -666,7 +682,7 @@ function setFormType(type) {
 }
 function openOp(o = null, copy = false) {
   state.editingId = o && !copy ? o.id : null;
-  const accounts = (w) => w.kind !== 'deposit' && !w.archived;
+  const accounts = (w) => w.kind === 'account' && !w.archived;
   const firstAcc = db.wallets.find(accounts)?.id;
   const type = o?.type || (['income', 'expense', 'transfer'].includes(state.tab) ? state.tab : state.tab === 'deposit' ? 'transfer' : 'expense');
   $('#opTitle').textContent = state.editingId ? t('editOp') : t('newOp');
@@ -777,7 +793,7 @@ function renderSettings() {
       ${db.wallets.map((w) => `
         <div class="w-row" data-wid="${w.id}">
           <input data-f="name" value="${esc(w.name)}" aria-label="${t('colName')}"${w.archived ? ` title="${t('archivedTag')}" class="is-archived"` : ''}>
-          <select data-f="kind"><option value="account" ${w.kind === 'account' ? 'selected' : ''}>${t('kindAccount')}</option><option value="deposit" ${w.kind === 'deposit' ? 'selected' : ''}>${t('kindDeposit')}</option></select>
+          <select data-f="kind">${['account', 'passive', 'deposit'].map((k) => `<option value="${k}" ${w.kind === k ? 'selected' : ''}>${t('kind' + cap(k))}</option>`).join('')}</select>
           <input data-f="initial" inputmode="decimal" value="${w.initial || ''}" placeholder="0" title="${t('nowBalance', { a: money(b[w.id]) })}">
           <button class="icon-btn" data-del-wallet="${w.id}" aria-label="${t('delete')}">✕</button>
         </div>`).join('')}

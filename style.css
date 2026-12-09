@@ -210,3 +210,8 @@ button:focus:not(:focus-visible) { outline: none; }
 /* ===== Тема / Theme ===== */
 .theme-seg { grid-template-columns: repeat(3, 1fr); max-width: 360px; }
 html { transition: background-color .2s; }
+
+/* ===== Пассивный счёт / Passive account ===== */
+.wallet.passive { border-style: dashed; }
+.wallet.passive .w-sum { color: var(--muted); }
+#totalBalance b { color: var(--text); font-weight: 600; }

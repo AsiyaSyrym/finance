@@ -86,6 +86,10 @@
 
 *Every list can be extended in Settings or right in the form ("＋ add…"). "Chipped in with" has its own counter in Statistics.*
 
+**Пассивный счёт.** В Настройках у счёта можно выбрать тип «пассивный», так по умолчанию стоит у otbasy. Вверху тогда показываются две суммы: без пассивных счетов (деньги на каждый день) и всего.
+
+*Passive account: set an account's kind to "passive" in Settings (otbasy by default). The top then shows two totals: without passive accounts (everyday money) and the full total.*
+
 ## Архив депозитов / Deposit archive
 
 Вкладка «Депозиты» показывает карточку каждого депозита: цель, когда открыт и закрыт, сколько положила и сняла, проценты, откуда пришли деньги и куда ушли. Закрытый депозит отправляется кнопкой «В архив»: он пропадает из счетов и из выбора в форме, но вся история остаётся в «Архиве депозитов». Кнопка «Операции» показывает все операции этого депозита, «Вернуть из архива» — возвращает его.
@@ -108,6 +112,6 @@
 
 ## После изменений в коде
 
-Увеличь версию кэша в `sw.js` (`finance-v4` → `finance-v5`), чтобы на телефоне подтянулась новая версия.
+Увеличь версию кэша в `sw.js` (`finance-v5` → `finance-v6`), чтобы на телефоне подтянулась новая версия.
 
 *EN: after code changes, bump the cache version in `sw.js` so phones pick up the new version.*
