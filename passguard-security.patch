@@ -1,0 +1,148 @@
+From eeee03790bb1063df0285432e7d905ae2038c74c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 18 Dec 2026 05:25:44 +0000
+Subject: [PATCH] Security hardening: anti-clickjacking guard, Trusted Types,
+ stricter CSP, least-privilege CI
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GTmrwoiRuuFW2k7Spc11nD
+---
+ .github/workflows/deploy.yml |  8 ++++++--
+ README.md                    |  6 +++++-
+ docs/DEFENSE.md              |  3 +++
+ index.html                   |  6 +++++-
+ public/frame-guard.js        | 21 +++++++++++++++++++++
+ vite.config.js               |  1 +
+ 6 files changed, 41 insertions(+), 4 deletions(-)
+ create mode 100644 public/frame-guard.js
+
+diff --git a/.github/workflows/deploy.yml b/.github/workflows/deploy.yml
+index 53bfc35..93b5a68 100644
+--- a/.github/workflows/deploy.yml
++++ b/.github/workflows/deploy.yml
+@@ -9,10 +9,9 @@ on:
+     branches: [main]
+   workflow_dispatch:
+ 
++# Ең аз құқық қағидасы: әдепкіде тек оқу, жариялау құқықтары тек deploy жұмысында.
+ permissions:
+   contents: read
+-  pages: write
+-  id-token: write
+ 
+ concurrency:
+   group: pages
+@@ -23,6 +22,8 @@ jobs:
+     runs-on: ubuntu-latest
+     steps:
+       - uses: actions/checkout@v4
++        with:
++          persist-credentials: false
+       - uses: actions/setup-node@v4
+         with:
+           node-version: 22
+@@ -42,6 +43,9 @@ jobs:
+     if: github.event_name != 'pull_request'
+     needs: build
+     runs-on: ubuntu-latest
++    permissions:
++      pages: write
++      id-token: write
+     environment:
+       name: github-pages
+       url: ${{ steps.deployment.outputs.page_url }}
+diff --git a/README.md b/README.md
+index 0df9aa7..5c67dfa 100644
+--- a/README.md
++++ b/README.md
+@@ -152,7 +152,11 @@ tests/                       43 тест: k-anonymity, хеш енгізу, на
+ 
+ **CSP және әзірлеу режимі.** `npm run dev` режимінде Vite жылдам қайта жүктеу үшін кіріктірілген скрипттер қосады, сондықтан `vite.config.js` ішіндегі шағын плагин CSP meta-тегін **тек dev-серверде** алып тастайды. Жинақта саясат орнында тұр — оны жарияланған сайтта (немесе `npm run preview` режимінде) тексеру керек: консольде бұзушылық жоқ.
+ 
+-**frame-ancestors және кликджекинг.** meta-тегтегі `frame-ancestors` директивасын браузер елемейді: оны бет жүктелгенге дейін білу керек, сондықтан ол тек HTTP-тақырыптан қабылданады. GitHub Pages тақырыптарды орнатуға мүмкіндік бермейді. Нақты серверде біз `Content-Security-Policy: frame-ancestors 'none'` және `X-Frame-Options: DENY` тақырыптарын жіберер едік, сонда біздің сайтты бөтен беттегі көрінбейтін iframe ішіне енгізу мүмкін болмайды.
++**frame-ancestors және кликджекинг.** meta-тегтегі `frame-ancestors` директивасын браузер елемейді: оны бет жүктелгенге дейін білу керек, сондықтан ол тек HTTP-тақырыптан қабылданады. GitHub Pages тақырыптарды орнатуға мүмкіндік бермейді. Нақты серверде біз `Content-Security-Policy: frame-ancestors 'none'` және `X-Frame-Options: DENY` тақырыптарын жіберер едік, сонда біздің сайтты бөтен беттегі көрінбейтін iframe ішіне енгізу мүмкін болмайды. Сондықтан GitHub Pages-те оның орнына `public/frame-guard.js` қолданылады: ол `<head>` ішінде ең бірінші жүктеледі, бет бөтен iframe ішінде ашылса — бетті жасырады (`display: none`) және жоғарғы терезені өз мекенжайымызға бағыттауға тырысады.
++
++**Trusted Types.** CSP-ға `require-trusted-types-for 'script'; trusted-types 'none'` қосылған: Chromium браузерлерінде `innerHTML`, `document.write`, `eval` сияқты DOM-XSS раковиналарына жол бұғатталған (консольде `document.body.innerHTML = 'x'` → TypeError). Сонымен қатар `frame-src`, `worker-src`, `media-src` — `'none'`, `upgrade-insecure-requests` қосылған.
++
++**CI.** `deploy.yml`-да ең аз құқық: `pages: write` және `id-token: write` тек `deploy` жұмысында, `checkout` токенді сақтамайды (`persist-credentials: false`).
+ 
+ ### 3. Қосымша неден ҚОРҒАМАЙДЫ және не тек көрсетілген
+ - API сервері **префиксті, IP-мекенжайды және сұрау уақытын** көреді. «Топта» өте танымал құпиясөз болса, сервер дәл соны тексерді деп болжай алады (үлесі «Серверге не кетті» бетінде көрсетілген).
+diff --git a/docs/DEFENSE.md b/docs/DEFENSE.md
+index ed6e13d..d648a32 100644
+--- a/docs/DEFENSE.md
++++ b/docs/DEFENSE.md
+@@ -19,6 +19,9 @@
+ | Console | Жарияланған сайтта CSP қателері жоқ. Консольде `fetch('https://example.com')` орындау → «violates Content Security Policy … connect-src» қатесі |
+ | Кодтан іздеу | `src/` ішінде `innerHTML`, `dangerouslySetInnerHTML` — 0 сәйкестік (ESLint ережесімен тыйым салынған) |
+ | JSON-дағы `javascript:alert(1)` | `public/data/resources.json` ішінде тұр — сілтеме басылмайды |
++| Кликджекинг (сайтты iframe-ге салу) | `frame-guard.js`: бөтен iframe ішінде бет жасырылады. Консольде тексеру: `getComputedStyle(document.documentElement).display` → `none` |
++| Trusted Types | Консольде `document.body.innerHTML = '<b>x</b>'` → `TypeError` (DOM-XSS бұғатталған) |
++| URL арқылы XSS | `#/range/<img src=x onerror=alert(1)>` → «префикс емес» мәтін ретінде көрсетіледі, скрипт орындалмайды |
+ | `npm audit --omit=dev` | `found 0 vulnerabilities` |
+ | `git log -p` | Құпиялар жоқ, `.env` `.gitignore` ішінде |
+ 
+diff --git a/index.html b/index.html
+index 2bc5cba..2742cbb 100644
+--- a/index.html
++++ b/index.html
+@@ -7,12 +7,16 @@
+       script-src 'self' — inline-скрипттерге рұқсат жоқ: кіріктірілген және бөтен скрипттер орындалмайды.
+       connect-src — біздің сайт (public/ файлдары) және рұқсат етілген жалғыз API.
+       frame-ancestors мұнда ЖАЗЫЛМАЙДЫ: meta-тегте браузер оны елемейді (README-ді қараңыз).
++      Оның орнына кликджекингтен frame-guard.js қорғайды (төменде, ең бірінші скрипт).
++      require-trusted-types-for 'script' + trusted-types 'none' — innerHTML, document.write, eval
++      сияқты DOM-XSS «раковиналарына» жолды бұғаттайды (Chromium браузерлерінде).
+     -->
+     <meta
+       http-equiv="Content-Security-Policy"
+-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; object-src 'none'; base-uri 'self'; form-action 'self'"
++      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com; object-src 'none'; frame-src 'none'; worker-src 'none'; media-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'"
+     />
+     <meta name="referrer" content="no-referrer" />
++    <script src="/frame-guard.js"></script>
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <meta name="description" content="PASSGUARD X — Data Breach Checker: құпиясөзді ашпай ағып кету базасы бойынша тексеру (k-anonymity)" />
+     <meta name="theme-color" content="#0b1220" />
+diff --git a/public/frame-guard.js b/public/frame-guard.js
+new file mode 100644
+index 0000000..438d1a7
+--- /dev/null
++++ b/public/frame-guard.js
+@@ -0,0 +1,21 @@
++// Кликджекингтен қорғау (frame-busting).
++// GitHub Pages HTTP-тақырып (X-Frame-Options / frame-ancestors) орнатуға мүмкіндік бермейді,
++// ал meta-тегтегі frame-ancestors-ты браузер елемейді. Сондықтан бет бөтен iframe ішінде
++// ашылса — оны жасырамыз және жоғарғы терезені өз мекенжайымызға бағыттауға тырысамыз.
++// Бұл файл <head> ішінде ЕҢ БІРІНШІ жүктеледі, бет көрсетілгенге дейін.
++;(function () {
++  var framed
++  try {
++    framed = window.self !== window.top
++  } catch {
++    framed = true // top-қа қол жетпейді — демек бөтен доменнің iframe-і
++  }
++  if (!framed) return
++  // CSSOM арқылы стиль орнату CSP style-src-ке қайшы келмейді
++  document.documentElement.style.setProperty('display', 'none', 'important')
++  try {
++    window.top.location.replace(window.self.location.href)
++  } catch {
++    /* sandbox бағыттауға рұқсат бермейді — бет жасырын күйде қалады */
++  }
++})()
+diff --git a/vite.config.js b/vite.config.js
+index f8f2aa4..4318271 100644
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -42,6 +42,7 @@ function githubPages404(base) {
+ <meta charset="UTF-8">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'">
+ <title>PASSGUARD X — қайта бағыттау</title>
++<script src="${base}frame-guard.js"></script>
+ <script src="${base}spa-redirect.js" data-base="${base}"></script>
+ </head>
+ <body><noscript>Бет табылмады. <a href="${base}">Басты бетті</a> ашыңыз.</noscript></body>
+-- 
+2.43.0
+
